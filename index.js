@@ -1,21 +1,14 @@
 const BACKGROUND = "#101010"
 const FOREGROUND = "#50FF50"
 
-console.log(game)
+const game = document.getElementById("game")
 game.width = 800
 game.height = 800
 const ctx = game.getContext("2d")
-console.log(ctx)
 
 function clear() {
     ctx.fillStyle = BACKGROUND
     ctx.fillRect(0, 0, game.width, game.height)
-}
-
-function point({x, y}) {
-    const s = 20;
-    ctx.fillStyle = FOREGROUND
-    ctx.fillRect(x - s/2, y - s/2, s, s)
 }
 
 function line(p1, p2) {
@@ -42,9 +35,6 @@ function project({x, y, z}) {
     }
 }
 
-const FPS = 60;
-
-
 function translate_z({x, y, z}, dz) {
     return {x, y, z: z + dz};
 }
@@ -59,25 +49,51 @@ function rotate_xz({x, y, z}, angle) {
     };
 }
 
-let dz = 1;
-let angle = 0;
+function rotate_yz({x, y, z}, angle) {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    return {
+        x,
+        y: y*c-z*s,
+        z: y*s+z*c,
+    };
+}
 
-function frame() {
-    const dt = 1/FPS;
-    // dz += 1*dt;
-    angle += Math.PI*dt;
-    clear()
-    // for (const v of vs) {
-    //     point(screen(project(translate_z(rotate_xz(v, angle), dz))))
-    // }
+const dz = 1;
+const dragSensitivity = 0.01;
+let yaw = 0;
+let pitch = 0;
+let drag = null;
+
+function draw() {
+    clear();
+    const vertices = vs.map(v =>
+        screen(project(translate_z(rotate_yz(rotate_xz(v, yaw), pitch), dz)))
+    );
     for (const f of fs) {
         for (let i = 0; i < f.length; ++i) {
-            const a = vs[f[i]];
-            const b = vs[f[(i+1)%f.length]];
-            line(screen(project(translate_z(rotate_xz(a, angle), dz))),
-                 screen(project(translate_z(rotate_xz(b, angle), dz))))
+            line(vertices[f[i]], vertices[f[(i+1)%f.length]]);
         }
     }
-    setTimeout(frame, 1000/FPS);
 }
-setTimeout(frame, 1000/FPS);
+
+game.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || drag) return;
+    drag = {id: e.pointerId, x: e.clientX, y: e.clientY};
+    game.setPointerCapture(e.pointerId);
+});
+
+game.addEventListener("pointermove", e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    yaw += (e.clientX - drag.x)*dragSensitivity;
+    pitch -= (e.clientY - drag.y)*dragSensitivity;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    draw();
+});
+
+game.addEventListener("lostpointercapture", e => {
+    if (drag && e.pointerId === drag.id) drag = null;
+});
+
+draw();
