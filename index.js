@@ -23,8 +23,8 @@ function line(p1, p2) {
 function screen(p) {
     // -1..1 => 0..2 => 0..1 => 0..w
     return {
-        x: (p.x + 1)/2*game.width,
-        y: (1 - (p.y + 1)/2)*game.height,
+        x: (p.x * zoom + 1)/2*game.width,
+        y: (1 - (p.y * zoom + 1)/2)*game.height,
     }
 }
 
@@ -60,6 +60,15 @@ function rotate_yz({x, y, z}, angle) {
 }
 
 const dz = 1;
+const minZoom = 0.35;
+const maxZoom = 4;
+const rotationSpeed = Math.PI / 4;
+const autoRotateButton = document.getElementById("auto-rotate");
+const resetViewButton = document.getElementById("reset-view");
+let zoom = 1;
+let autoRotate = false;
+let animationFrame = null;
+let previousTime = null;
 const dragSensitivity = 0.01;
 let yaw = 0;
 let pitch = 0;
@@ -94,6 +103,44 @@ game.addEventListener("pointermove", e => {
 
 game.addEventListener("lostpointercapture", e => {
     if (drag && e.pointerId === drag.id) drag = null;
+});
+
+game.addEventListener("wheel", e => {
+    e.preventDefault();
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? game.clientHeight : 1;
+    zoom = Math.max(minZoom, Math.min(maxZoom, zoom * Math.exp(-e.deltaY * unit * 0.001)));
+    draw();
+}, {passive: false});
+
+function frame(time) {
+    if (!autoRotate) return;
+    if (previousTime !== null && !drag) {
+        const dt = Math.min((time - previousTime) / 1000, 0.1);
+        yaw += rotationSpeed * dt;
+        draw();
+    }
+    previousTime = time;
+    animationFrame = requestAnimationFrame(frame);
+}
+
+function setAutoRotate(enabled) {
+    autoRotate = enabled;
+    autoRotateButton.setAttribute("aria-pressed", String(enabled));
+    autoRotateButton.textContent = enabled ? "Stop auto rotate" : "Auto rotate";
+    if (animationFrame !== null) cancelAnimationFrame(animationFrame);
+    animationFrame = null;
+    previousTime = null;
+    if (enabled) animationFrame = requestAnimationFrame(frame);
+}
+
+autoRotateButton.addEventListener("click", () => setAutoRotate(!autoRotate));
+
+resetViewButton.addEventListener("click", () => {
+    setAutoRotate(false);
+    yaw = 0;
+    pitch = 0;
+    zoom = 1;
+    draw();
 });
 
 draw();

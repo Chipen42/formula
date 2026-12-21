@@ -1,4 +1,24 @@
-<canvas id="game" style="cursor: grab; touch-action: none"></canvas>
-<script src="penger.js"></script>
-<!-- <script src="cube.js"></script> -->
-<script src="index.js"></script>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>3D Formula</title>
+    <style>
+        #game { display: block; max-width: 100%; height: auto; cursor: grab; touch-action: none; }
+        #game:active { cursor: grabbing; }
+        .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    </style>
+</head>
+<body>
+    <canvas id="game" aria-label="Interactive 3D model"></canvas>
+    <div class="controls">
+        <button id="auto-rotate" type="button" aria-pressed="false">Auto rotate</button>
+        <button id="reset-view" type="button">Reset view</button>
+    </div>
+    <p>Drag to rotate · Scroll to zoom · Toggle auto rotate · Reset to restore the initial view</p>
+    <script src="penger.js"></script>
+    <!-- <script src="cube.js"></script> -->
+    <script src="index.js"></script>
+</body>
+</html>
